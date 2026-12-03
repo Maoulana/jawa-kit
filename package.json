@@ -1,0 +1,15 @@
+{
+  "name": "jawa-kit",
+  "version": "0.1.0",
+  "description": "Weton, neptu, wuku, dan transliterasi aksara Jawa (Hanacaraka). Tanpa dependensi.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./weton": "./src/weton.js",
+    "./aksara": "./src/aksara.js"
+  },
+  "scripts": { "test": "node --test" },
+  "keywords": ["jawa", "javanese", "weton", "neptu", "wuku", "pasaran", "aksara-jawa", "hanacaraka", "transliteration"],
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}
