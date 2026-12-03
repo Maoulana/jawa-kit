@@ -23,7 +23,7 @@ const INDEKS_WUKU_ACUAN = WUKU.indexOf("Sungsang");
 const mod = (a, n) => ((a % n) + n) % n;
 
 /** Ubah input (Date, "YYYY-MM-DD", atau [y, m, d]) jadi nomor hari sejak epoch (UTC). */
-function keNomorHari(tanggal) {
+export function nomorHari(tanggal) {
   let y, m, d;
   if (tanggal instanceof Date) {
     if (Number.isNaN(tanggal.getTime())) throw new Error("Tanggal tidak valid");
@@ -54,7 +54,7 @@ function dariNomorHari(n) {
  *   neptuHari: number, neptuPasaran: number, neptu: number, wuku: string, wukuKe: number}}
  */
 export function weton(tanggal) {
-  const n = keNomorHari(tanggal);
+  const n = nomorHari(tanggal);
   const hari = HARI[mod(n + 4, 7)]; // 1970-01-01 = Kamis
   const pasaran = PASARAN[mod(n - ACUAN_PASARAN, 5)];
   const wukuIdx = mod(INDEKS_WUKU_ACUAN + Math.floor((n - ACUAN_WUKU) / 7), 30);
@@ -78,8 +78,8 @@ export function weton(tanggal) {
  * @param {number} [jumlah=3]
  */
 export function wetonanBerikutnya(tanggalLahir, dari = new Date(), jumlah = 3) {
-  const lahir = keNomorHari(tanggalLahir);
-  const mulai = keNomorHari(dari);
+  const lahir = nomorHari(tanggalLahir);
+  const mulai = nomorHari(dari);
   let berikut = lahir + Math.max(1, Math.ceil((mulai + 1 - lahir) / 35)) * 35;
   const hasil = [];
   for (let i = 0; i < jumlah; i++, berikut += 35) hasil.push(dariNomorHari(berikut));
