@@ -14,6 +14,7 @@ Weton, neptu, wuku, dan transliterasi **Latin → aksara Jawa** (Hanacaraka) dal
 - **Wetonan berikutnya**: tanggal-tanggal siklus selapan (35 hari) berikutnya.
 - **Tanggal Jawa**: tanggal, bulan, tahun windu, dan tahun Jawa (aritmetika kurup Asapon, 1936–2169).
 - **Kartu weton**: gambar 1080×1920 (pas untuk Story/Shorts) berisi weton, neptu, wuku, tanggal Jawa, dan nama dalam aksara Jawa. Di HP langsung bisa dibagikan.
+- **Weton tokoh**: 10 tokoh (Soekarno, Hatta, Kartini, Diponegoro, dst.) dengan tanggal lahir dan sumbernya, dicari lewat nama atau alias ("Bung Karno"), plus `faktaTokoh()` yang menghasilkan blok fakta siap tempel ke prompt model bahasa.
 - **Aksara Jawa → Latin**: transliterasi balik, termasuk aksara murda, swara, rekan, dan angka Jawa.
 - **Mode tanpa spasi**: kata disambung seperti tulisan tradisional (konsonan akhir jadi pasangan).
 - **Aksara Jawa**: sandhangan (wulu, suku, taling, taling tarung, pepet), panyigeg (cecak, layar, wignyan, pangkon), pasangan, cakra, keret, pengkal, angka Jawa, dan pada lingsa/lungsi.
@@ -41,6 +42,16 @@ tanggalJawa("2026-12-03");
 ```
 
 `weton()` menerima `Date`, string `"YYYY-MM-DD"`, atau `[tahun, bulan, tanggal]`.
+
+### Weton tokoh
+
+```js
+import { wetonTokoh, faktaTokoh } from "./src/index.js";
+wetonTokoh("Bung Karno").weton;   // "Kamis Pon"
+faktaTokoh("soekarno");           // "Soekarno lahir 1901-06-06: weton Kamis Pon, neptu 15 ... Pakai persis angka ini ..."
+```
+
+Tanggal lahir dicocokkan dari beberapa sumber web. Weton dicocokkan dengan sumber luar untuk 9 dari 10 tokoh; Tjokroaminoto baru hasil hitung (`wetonLuar: false`, dan `faktaTokoh` memberi tahu hal itu).
 
 ## Cara hitung
 
