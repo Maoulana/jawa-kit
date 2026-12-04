@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>jawa-kit · Weton & Aksara Jawa</title>
-<meta name="description" content="Cek weton, neptu, wuku, dan tulis Latin ke aksara Jawa langsung di browser.">
+<meta name="description" content="Cek weton, neptu, wuku, tanggal Jawa, buat kartu weton, dan tulis aksara Jawa langsung di browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Javanese:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -27,9 +27,12 @@
   .kotak small { color:var(--muted); display:block; }
   .kotak b { font-size:1.25rem; }
   .jawa-out { font-family:"Noto Sans Javanese", serif; font-size:2rem; line-height:2.4; min-height:3rem; word-break:break-word; background:var(--bg); border-radius:10px; padding:8px 14px; margin-top:12px; }
+  .latin-out { font-size:1.3rem; line-height:1.6; min-height:3rem; word-break:break-word; background:var(--bg); border-radius:10px; padding:12px 14px; margin-top:12px; }
   button { font:inherit; padding:9px 14px; border-radius:10px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.sekunder { background:#fff; color:var(--accent); }
   .catatan { color:var(--muted); font-size:.85rem; margin-top:10px; }
   .err { color:#a12; }
+  #pratinjau { width:100%; max-width:270px; border-radius:12px; border:1px solid var(--line); display:block; margin-top:14px; }
   footer { text-align:center; color:var(--muted); font-size:.85rem; padding-bottom:30px; }
   a { color:var(--accent); }
 </style>
@@ -38,75 +41,188 @@
 <header>
   <div class="jawa" id="judul-jawa"></div>
   <h1>jawa-kit</h1>
-  <p>Weton, neptu, wuku, dan aksara Jawa. Semua dihitung di browser kamu.</p>
+  <p>Weton, neptu, wuku, tanggal Jawa, dan aksara Jawa. Semua dihitung di browser kamu.</p>
 </header>
 <main>
   <section>
     <h2>Cek weton</h2>
     <div class="row">
       <div><label for="tgl">Tanggal lahir (Masehi)</label><input type="date" id="tgl" value="1945-08-17"></div>
+      <div><label for="nama">Nama (opsional, untuk kartu)</label><input type="text" id="nama" maxlength="24" placeholder="mis. Kunam"></div>
     </div>
     <div id="hasil-weton"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="unduh-kartu" type="button">Simpan kartu weton</button>
+    </div>
+    <canvas id="kartu" width="1080" height="1920" hidden></canvas>
+    <img id="pratinjau" alt="Pratinjau kartu weton">
   </section>
 
   <section>
-    <h2>Latin → aksara Jawa</h2>
-    <label for="teks">Teks Latin</label>
-    <textarea id="teks">sugeng rawuh</textarea>
-    <div class="row" style="margin-top:10px">
+    <h2>Aksara Jawa</h2>
+    <div class="row" style="margin-bottom:10px">
       <div>
+        <label for="arah">Arah</label>
+        <select id="arah"><option value="ke-jawa">Latin → aksara Jawa</option><option value="ke-latin">Aksara Jawa → Latin</option></select>
+      </div>
+      <div id="opsi-latin">
         <label for="opsi-e">Huruf "e" polos dibaca sebagai</label>
         <select id="opsi-e"><option value="pepet">ê (pepet, seperti "sêkolah")</option><option value="taling">é (taling, seperti "saté")</option></select>
       </div>
-      <button id="salin" type="button">Salin</button>
+      <div id="opsi-spasi-wrap">
+        <label for="opsi-spasi">Spasi</label>
+        <select id="opsi-spasi"><option value="ya">Pakai spasi</option><option value="tidak">Tanpa spasi (tradisional)</option></select>
+      </div>
     </div>
-    <div class="jawa-out" id="hasil-aksara" lang="jv-Java"></div>
-    <p class="catatan">Tulis <b>é/è</b> untuk taling dan <b>ê</b> untuk pepet bila satu kalimat butuh keduanya. Kata dipisah spasi; pasangan lintas kata dan aksara murda belum didukung.</p>
+    <label for="teks">Teks</label>
+    <textarea id="teks">sugeng rawuh</textarea>
+    <div class="row" style="margin-top:10px"><button id="salin" type="button" class="sekunder">Salin hasil</button></div>
+    <div id="hasil-aksara" class="jawa-out" lang="jv-Java"></div>
+    <p class="catatan">Tulis <b>é/è</b> untuk taling dan <b>ê</b> untuk pepet bila satu kalimat butuh keduanya. Arah balik: ꦲ di awal kata dibaca sebagai vokal, dan tulisan tanpa spasi tidak bisa dipisah per kata.</p>
   </section>
 </main>
-<footer>Kode sumber: <a href="https://github.com/Maoulana/jawa-kit">github.com/Maoulana/jawa-kit</a> · MIT</footer>
+<footer>Kode sumber: <a href="https://github.com/Maoulana/jawa-kit">github.com/Maoulana/jawa-kit</a> · MIT · dibuat oleh <a href="https://www.youtube.com/@kunamanuk">@kunamanuk</a></footer>
 
 <script type="module">
-  import { weton, wetonanBerikutnya, keAksara } from "./src/index.js";
+  import { weton, wetonanBerikutnya, tanggalJawa, keAksara, keLatin } from "./src/index.js";
 
   const $ = (id) => document.getElementById(id);
+  const ejaanJawa = (s) => s.toLowerCase().replace("legi", "légi").replace("wage", "wagé");
+  const fmtTgl = (s) => new Date(s + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  const JAWA_FONT = '"Noto Sans Javanese", serif';
+  const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
   $("judul-jawa").textContent = keAksara("jawa kit");
+
+  let terakhir = null;
 
   function tampilWeton() {
     const el = $("hasil-weton");
     try {
       const r = weton($("tgl").value);
+      const j = tanggalJawa(r.tanggal);
       const next = wetonanBerikutnya(r.tanggal, new Date(), 3);
-      const fmt = (s) => new Date(s + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+      terakhir = { r, j };
       el.innerHTML = `
         <div class="hasil">
           <div class="kotak"><small>Weton</small><b>${r.weton}</b></div>
           <div class="kotak"><small>Neptu</small><b>${r.neptu}</b> <small>${r.hari} ${r.neptuHari} + ${r.pasaran} ${r.neptuPasaran}</small></div>
           <div class="kotak"><small>Wuku</small><b>${r.wuku}</b> <small>ke-${r.wukuKe} dari 30</small></div>
-          <div class="kotak"><small>Wetonan berikutnya</small><b style="font-size:1rem">${next.map(fmt).join("<br>")}</b></div>
+          <div class="kotak"><small>Tanggal Jawa</small><b style="font-size:1.05rem">${j ? j.teks : "—"}</b> <small>${j ? "kurup Asapon" : "hanya sejak 24 Maret 1936"}</small></div>
+          <div class="kotak"><small>Wetonan berikutnya</small><b style="font-size:1rem">${next.map(fmtTgl).join("<br>")}</b></div>
         </div>
-        <div class="jawa-out" lang="jv-Java">${keAksara(r.weton.toLowerCase().replace("legi", "légi").replace("wage", "wagé"))}</div>`;
+        <div class="jawa-out" lang="jv-Java">${keAksara(ejaanJawa(r.weton))}</div>`;
+      gambarKartu();
     } catch (e) {
+      terakhir = null;
       el.innerHTML = `<p class="err">${e.message}</p>`;
     }
   }
 
-  function tampilAksara() {
-    const el = $("hasil-aksara");
-    try { el.textContent = keAksara($("teks").value, { e: $("opsi-e").value }); el.classList.remove("err"); }
-    catch (e) { el.textContent = e.message; el.classList.add("err"); }
+  // ---------- kartu weton 1080x1920 (9:16) ----------
+  function teksTengah(ctx, s, y, font, warna, maxW = 940) {
+    ctx.font = font; ctx.fillStyle = warna; ctx.textAlign = "center";
+    let ukuran = parseInt(font.match(/(\d+)px/)[1], 10);
+    while (ctx.measureText(s).width > maxW && ukuran > 20) {
+      ukuran -= 4; ctx.font = font.replace(/\d+px/, ukuran + "px");
+    }
+    ctx.fillText(s, 540, y);
   }
 
+  function kotak(ctx, x, y, w, h, judul, isi, sub) {
+    ctx.fillStyle = "#fffdf8"; ctx.strokeStyle = "#e4d8c4"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 28); ctx.fill(); ctx.stroke();
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#7a6a58"; ctx.font = `500 34px ${SANS}`; ctx.fillText(judul, x + 36, y + 62);
+    ctx.fillStyle = "#2b2118"; ctx.font = `700 64px ${SANS}`;
+    let u = 64; while (ctx.measureText(isi).width > w - 72 && u > 30) { u -= 4; ctx.font = `700 ${u}px ${SANS}`; }
+    ctx.fillText(isi, x + 36, y + 142);
+    if (sub) { ctx.fillStyle = "#7a6a58"; ctx.font = `400 30px ${SANS}`; ctx.fillText(sub, x + 36, y + 190); }
+  }
+
+  async function gambarKartu() {
+    if (!terakhir) return;
+    const { r, j } = terakhir;
+    const nama = $("nama").value.trim();
+    const aksaraWeton = keAksara(ejaanJawa(r.weton));
+    const namaLatin = nama.replace(/[^a-zA-ZéèêÉÈÊ ]/g, "").trim();
+    const aksaraNama = namaLatin ? keAksara(namaLatin) : "";
+    try { await document.fonts.load(`80px ${JAWA_FONT}`, aksaraWeton + aksaraNama); } catch (_) {}
+
+    const c = $("kartu"); const ctx = c.getContext("2d");
+    ctx.fillStyle = "#f6f1e7"; ctx.fillRect(0, 0, 1080, 1920);
+    ctx.strokeStyle = "#8a4b1f"; ctx.lineWidth = 6; ctx.strokeRect(40, 40, 1000, 1840);
+    ctx.lineWidth = 2; ctx.strokeRect(58, 58, 964, 1804);
+
+    teksTengah(ctx, "WETON", 190, `700 44px ${SANS}`, "#8a4b1f");
+    let y = 300;
+    if (nama) {
+      teksTengah(ctx, nama, y, `700 72px ${SANS}`, "#2b2118"); y += 100;
+      if (aksaraNama) { teksTengah(ctx, aksaraNama, y, `400 60px ${JAWA_FONT}`, "#8a4b1f"); y += 70; }
+    }
+    teksTengah(ctx, fmtTgl(r.tanggal), y + 40, `400 40px ${SANS}`, "#7a6a58");
+
+    teksTengah(ctx, r.weton, 660, `800 128px ${SANS}`, "#2b2118");
+    teksTengah(ctx, aksaraWeton, 850, `400 120px ${JAWA_FONT}`, "#8a4b1f");
+
+    kotak(ctx, 100, 1010, 420, 230, "Neptu", String(r.neptu), `${r.hari} ${r.neptuHari} + ${r.pasaran} ${r.neptuPasaran}`);
+    kotak(ctx, 560, 1010, 420, 230, "Wuku", r.wuku, `ke-${r.wukuKe} dari 30`);
+    kotak(ctx, 100, 1280, 880, 230, "Tanggal Jawa", j ? j.teks : "—", j ? "kurup Asapon" : "tersedia sejak 24 Maret 1936");
+
+    teksTengah(ctx, "Cek wetonmu sendiri:", 1650, `400 38px ${SANS}`, "#7a6a58");
+    teksTengah(ctx, "maoulana.github.io/jawa-kit", 1710, `700 44px ${SANS}`, "#2b2118");
+    teksTengah(ctx, "▶ YouTube @kunamanuk", 1800, `700 44px ${SANS}`, "#8a4b1f");
+
+    $("pratinjau").src = c.toDataURL("image/png");
+  }
+
+  $("unduh-kartu").addEventListener("click", async () => {
+    if (!terakhir) return;
+    await gambarKartu();
+    const blob = await new Promise((res) => $("kartu").toBlob(res, "image/png"));
+    const namaFile = `weton-${terakhir.r.weton.toLowerCase().replace(" ", "-")}.png`;
+    const file = new File([blob], namaFile, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "Kartu weton" }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = namaFile; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  // ---------- aksara ----------
+  function tampilAksara() {
+    const el = $("hasil-aksara");
+    const keJawa = $("arah").value === "ke-jawa";
+    $("opsi-latin").hidden = !keJawa;
+    $("opsi-spasi-wrap").hidden = !keJawa;
+    el.className = keJawa ? "jawa-out" : "latin-out";
+    try {
+      el.textContent = keJawa
+        ? keAksara($("teks").value, { e: $("opsi-e").value, spasi: $("opsi-spasi").value === "ya" })
+        : keLatin($("teks").value);
+    } catch (e) { el.textContent = e.message; el.className += " err"; }
+  }
+
+  $("arah").addEventListener("change", () => {
+    const keJawa = $("arah").value === "ke-jawa";
+    try { $("teks").value = keJawa ? keLatin($("teks").value) : keAksara($("teks").value); } catch (_) {}
+    $("teks").style.fontFamily = keJawa ? "" : JAWA_FONT;
+    tampilAksara();
+  });
   $("tgl").addEventListener("input", tampilWeton);
+  $("nama").addEventListener("input", gambarKartu);
   $("teks").addEventListener("input", tampilAksara);
   $("opsi-e").addEventListener("change", tampilAksara);
+  $("opsi-spasi").addEventListener("change", tampilAksara);
   $("salin").addEventListener("click", async () => {
     await navigator.clipboard.writeText($("hasil-aksara").textContent);
     $("salin").textContent = "Tersalin ✓";
-    setTimeout(() => ($("salin").textContent = "Salin"), 1500);
+    setTimeout(() => ($("salin").textContent = "Salin hasil"), 1500);
   });
   tampilWeton();
   tampilAksara();
+  document.fonts.ready.then(gambarKartu);
 </script>
 </body>
 </html>
